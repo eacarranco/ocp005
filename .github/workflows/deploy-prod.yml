@@ -12,9 +12,16 @@ jobs:
     steps:
       - name: Trigger deploy webhook
         run: |
-          curl -v -X POST \
+          response=$(curl -sS -X POST \
             -d "token=${{ secrets.DEPLOY_TOKEN }}" \
             --connect-timeout 10 \
-            --max-time 30 \
+            --max-time 120 \
             --resolve "pagos.rpcayambe.gob.ec:443:186.46.221.156" \
-            https://pagos.rpcayambe.gob.ec/deploy-hook.php 2>&1
+            https://pagos.rpcayambe.gob.ec/deploy-hook.php)
+          echo "Hook response: $response"
+          if echo "$response" | grep -q "deploy ok"; then
+            echo "Deploy confirmed OK"
+          else
+            echo "Deploy FAILED: unexpected hook response"
+            exit 1
+          fi
