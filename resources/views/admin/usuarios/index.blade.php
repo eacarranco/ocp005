@@ -14,6 +14,7 @@
                         <th>Nombre</th>
                         <th>Email</th>
                         <th>Roles</th>
+                        <th>Estado</th>
                         <th class="text-center">Acciones</th>
                     </tr>
                 </thead>
@@ -26,6 +27,13 @@
                             @foreach($user->roles as $role)
                                 <span class="badge bg-info">{{ $role->name }}</span>
                             @endforeach
+                        </td>
+                        <td>
+                            @if($user->active)
+                                <span class="badge bg-success">Activo</span>
+                            @else
+                                <span class="badge bg-secondary">Inactivo</span>
+                            @endif
                         </td>
                         <td class="text-center">
                             <a href="{{ route('admin.usuarios.edit', $user) }}" class="btn btn-warning btn-sm"><i class="bi bi-pencil"></i></a>

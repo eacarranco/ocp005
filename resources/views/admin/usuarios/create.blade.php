@@ -42,6 +42,13 @@
                         @endforeach
                     </div>
                 </div>
+                <input type="hidden" name="active" value="0">
+                <div class="col-12">
+                    <div class="form-check">
+                        <input type="checkbox" name="active" value="1" class="form-check-input" id="active" {{ old('active', '1') ? 'checked' : '' }}>
+                        <label class="form-check-label" for="active">Usuario activo</label>
+                    </div>
+                </div>
                 <div class="col-12">
                     <div class="form-check">
                         <input type="checkbox" name="force_password_change" value="1" class="form-check-input" id="force_password_change" checked>

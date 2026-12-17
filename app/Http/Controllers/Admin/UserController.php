@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CobroPacifico;
+use App\Models\EnvioLog;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -29,6 +31,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
+            'active' => 'nullable|boolean',
             'force_password_change' => 'nullable|boolean',
             'roles' => 'required|array',
             'roles.*' => 'exists:roles,id',
@@ -38,6 +41,7 @@ class UserController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
+            'active' => $request->boolean('active', true),
         ]);
 
         $user->storePasswordHistory();
@@ -66,14 +70,20 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($usuario->id)],
             'password' => 'nullable|string|min:8|confirmed',
+            'active' => 'nullable|boolean',
             'force_password_change' => 'nullable|boolean',
             'roles' => 'required|array',
             'roles.*' => 'exists:roles,id',
         ]);
 
+        if ($usuario->id === auth()->id() && !$request->boolean('active')) {
+            return back()->withInput()->with('error', 'No puedes inactivar tu propia cuenta.');
+        }
+
         $data = [
             'name' => $validated['name'],
             'email' => $validated['email'],
+            'active' => $request->boolean('active'),
         ];
 
         if (!empty($validated['password'])) {
@@ -99,6 +109,18 @@ class UserController extends Controller
         if ($usuario->id === auth()->id()) {
             return redirect()->route('admin.usuarios.index')
                 ->with('error', 'No puedes eliminarte a ti mismo.');
+        }
+
+        $cobros = CobroPacifico::where('created_by', $usuario->id)
+            ->orWhere('updated_by', $usuario->id)
+            ->count();
+        $envios = EnvioLog::where('created_by', $usuario->id)
+            ->orWhere('updated_by', $usuario->id)
+            ->count();
+
+        if ($cobros > 0 || $envios > 0) {
+            return redirect()->route('admin.usuarios.index')
+                ->with('error', "No se puede eliminar al usuario '{$usuario->name}': tiene registros asociados ({$cobros} cobros, {$envios} envíos). En su lugar, inactívalo desde la edición.");
         }
 
         $usuario->delete();
