@@ -16,9 +16,19 @@ class ConsultarController extends Controller
 
     public function obtener(Request $request)
     {
-        $oracle = new OracleService();
-        $tramites = $oracle->getTramites();
-        $oracle->disconnect();
+        try {
+            $oracle = new OracleService();
+            $tramites = $oracle->getTramites();
+            $oracleError = $oracle->getLastError();
+            $oracle->disconnect();
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error al consultar la base de datos Oracle: ' . $e->getMessage(),
+                'data' => [],
+                'total' => 0
+            ]);
+        }
 
         $tramitesExistentes = CobroPacifico::pluck('codigo_tercero')->toArray();
 
@@ -55,7 +65,9 @@ class ConsultarController extends Controller
 
         return response()->json([
             'success' => false,
-            'message' => 'No se encontraron registros',
+            'message' => $oracleError
+                ? 'No se pudo conectar a la base de datos Oracle: ' . $oracleError
+                : 'No se encontraron registros',
             'data' => [],
             'total' => 0
         ]);
